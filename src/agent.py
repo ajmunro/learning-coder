@@ -12,7 +12,7 @@ from src.memory import log_episode, mark_accepted, stats
 load_dotenv()
 client = anthropic.Anthropic()
 
-MODEL = "claude-sonnet-4-6"
+MODEL = "claude-haiku-4-5"
 
 SYSTEM_PROMPT = """You are a senior software engineer with full access to this codebase.
 
@@ -48,7 +48,7 @@ def run_agent(task: str, auto_confirm: bool = False) -> str:
 
     # Build initial context
     learned = format_episodes(get_similar_episodes(task))
-    context = format_context(retrieve(task))
+    context = format_context(retrieve(task, top_k=4))
     requirements = _read_requirements()
 
     user_message = f"""Task: {task}
@@ -59,7 +59,14 @@ def run_agent(task: str, auto_confirm: bool = False) -> str:
 {context}
 """
 
-    messages = [{"role": "user", "content": user_message}]
+    messages = [{
+        "role": "user",
+        "content": [{
+            "type": "text",
+            "text": user_message,
+            "cache_control": {"type": "ephemeral"},
+        }]
+    }]
     files_changed: list[str] = []
     last_test_result = ""
 
@@ -68,8 +75,14 @@ def run_agent(task: str, auto_confirm: bool = False) -> str:
         response = client.messages.create(
             model=MODEL,
             max_tokens=4096,
-            system=SYSTEM_PROMPT,
-            tools=TOOLS,
+            system=[
+                {
+                    "type": "text",
+                    "text": SYSTEM_PROMPT,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            tools=TOOLS,  # tools are auto-cached when system is
             messages=messages,
         )
 
@@ -97,7 +110,7 @@ def run_agent(task: str, auto_confirm: bool = False) -> str:
                     {
                         "type": "tool_result",
                         "tool_use_id": block.id,
-                        "content": str(result)[:8000],
+                        "content": str(result)[:4000],
                     }
                 )
 
