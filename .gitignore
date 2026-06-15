@@ -1,0 +1,27 @@
+# Environment
+.env
+venv/
+agent-env/
+__pycache__/
+*.pyc
+*.pyo
+
+# Agent data
+.agent-db/
+agent_memory.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Test
+.pytest_cache/
+.coverage
+htmlcov/
